@@ -208,15 +208,15 @@ export const registerClasses = (
       }
     });
 
-  const entriesOf = (slot: keyof GameSlots): unknown[] => {
-    const registry = (game as unknown as Record<string, unknown>)[slot];
-
-    return typeof registry === 'object' &&
-      registry !== null &&
-      typeof (registry as { entries?: unknown }).entries === 'function'
+  const entriesIn = (registry: unknown): unknown[] =>
+    typeof registry === 'object' &&
+    registry !== null &&
+    typeof (registry as { entries?: unknown }).entries === 'function'
       ? (registry as { entries(): unknown[] }).entries()
       : [];
-  };
+
+  const entriesOf = (slot: keyof GameSlots): unknown[] =>
+    entriesIn((game as unknown as Record<string, unknown>)[slot]);
 
   const slots = Object.keys(DISPOSITIONS) as (keyof GameSlots)[];
 
@@ -230,6 +230,29 @@ export const registerClasses = (
         ) as SaveableClass[])
       )
     );
+
+  // So do the `classes` extensions this game has made (`defineExtension`): the classes a package outside the core
+  //  registered with this game's own of its registry. Only those made: a plugin fills its registry before this runs.
+  //  They hold constructors and nothing else, so anything else is refused, and not passed over as if it weren't there.
+  // `?.`: a game from a core-game without extensions has none.
+  (game.madeExtensions?.() ?? [])
+    .filter(([extension]) => extension.disposition === 'classes')
+    .forEach(([extension, value]) => {
+      const entries = (value as { entries(): unknown }).entries();
+
+      if (
+        !Array.isArray(entries) ||
+        entries.some((entry) => typeof entry !== 'function')
+      ) {
+        throw new TypeError(
+          `The extension '${extension.name}' holds classes, and its ` +
+            '`entries()` lists something that is not one. An instance is ' +
+            "held by a 'state' extension."
+        );
+      }
+
+      add(...(entries as SaveableClass[]));
+    });
 
   // Two definition registries hold *instances* whose classes a save can name —
   // `traits` holds 42 `Trait`s and `attributes` 42 `Attribute`s — and taking

@@ -5,14 +5,12 @@ const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 const SaveGame_1 = require("./SaveGame");
 const registries_1 = require("./registries");
 const encode_1 = require("./encode");
-const registryAt = (game, slot) => {
-    const value = game[slot];
-    return typeof value === 'object' &&
-        value !== null &&
-        typeof value.entries === 'function'
-        ? value
-        : null;
-};
+const registryOf = (value) => typeof value === 'object' &&
+    value !== null &&
+    typeof value.entries === 'function'
+    ? value
+    : null;
+const registryAt = (game, slot) => registryOf(game[slot]);
 /**
  * Check the disposition table still describes the game it is being used on.
  *
@@ -65,7 +63,7 @@ const describeByClass = (client) => ({
     module: client.constructor.name,
 });
 const save = (game, options = {}) => {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     assertDispositions(game);
     if (Object.keys(game.engine.plugins()).length === 0) {
         // An empty manifest means "cannot check", not "nothing loaded" — see
@@ -106,6 +104,35 @@ const save = (game, options = {}) => {
         });
         registries[slot] = ids;
     });
+    // The state of the extensions this game has made (`defineExtension`), under their own names, which carry a `:` no
+    //  slot has. By name, so the file is the same however the game came to make them; and only those that hold
+    //  something, so a game that never used a plugin's state writes none of it, and its file still loads where the
+    //  plugin isn't.
+    // `?.`: a game from a core-game without extensions has none to write.
+    ((_b = (_a = game.madeExtensions) === null || _a === void 0 ? void 0 : _a.call(game)) !== null && _b !== void 0 ? _b : [])
+        .filter(([extension]) => extension.disposition === 'state')
+        .sort(([a], [b]) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .forEach(([extension, value]) => {
+        var _a;
+        // A list, and not only something with an `entries`: a `Map` has one too, and would be read as holding nothing.
+        const entries = (_a = registryOf(value)) === null || _a === void 0 ? void 0 : _a.entries();
+        if (!Array.isArray(entries)) {
+            throw new SaveGame_1.SaveError(`The extension '${extension.name}' holds state but is not a ` +
+                'registry: it has no `entries()` that lists what to save.');
+        }
+        const ids = entries.map((entry) => {
+            if (typeof entry === 'function' || !(entry instanceof DataObject_1.DataObject)) {
+                throw new SaveGame_1.SaveError(`The extension '${extension.name}' holds state but has a ` +
+                    `${typeof entry === 'function' ? 'class' : typeof entry} in ` +
+                    "it. Its disposition is wrong: classes are held as 'classes'.");
+            }
+            discover(entry);
+            return entry.id();
+        });
+        if (ids.length > 0) {
+            registries[extension.name] = ids;
+        }
+    });
     // Breadth-first, because encoding an entity discovers the entities it
     // references. `World` is reachable only through `Tile._map`, and a `Tile`
     // only through `World._tiles` — neither is in a `Game` registry, so a pass
@@ -121,10 +148,10 @@ const save = (game, options = {}) => {
         format: SaveGame_1.FORMAT,
         engine: {
             plugins: game.engine.plugins(),
-            build: (_a = options.build) !== null && _a !== void 0 ? _a : '',
+            build: (_c = options.build) !== null && _c !== void 0 ? _c : '',
         },
         meta: {
-            createdAt: (_b = options.createdAt) !== null && _b !== void 0 ? _b : Date.now(),
+            createdAt: (_d = options.createdAt) !== null && _d !== void 0 ? _d : Date.now(),
             turn: game.turn.value(),
             // `Year.value()` needs a `YearRule`; a game without one has no year to
             // record, and refusing to save over it would be worse than a zero.
@@ -136,7 +163,7 @@ const save = (game, options = {}) => {
                     return 0;
                 }
             })(),
-            name: (_c = options.name) !== null && _c !== void 0 ? _c : '',
+            name: (_e = options.name) !== null && _e !== void 0 ? _e : '',
         },
         rng: {
             seed: game.rng.seed(),

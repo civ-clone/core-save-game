@@ -145,6 +145,7 @@ const CORE_ENTITIES = [
     World_1.default,
 ];
 const registerClasses = (game, options = {}) => {
+    var _a, _b;
     const { collisions } = options;
     const add = (...classes) => classes.forEach((Class) => {
         try {
@@ -158,19 +159,33 @@ const registerClasses = (game, options = {}) => {
             throw error;
         }
     });
-    const entriesOf = (slot) => {
-        const registry = game[slot];
-        return typeof registry === 'object' &&
-            registry !== null &&
-            typeof registry.entries === 'function'
-            ? registry.entries()
-            : [];
-    };
+    const entriesIn = (registry) => typeof registry === 'object' &&
+        registry !== null &&
+        typeof registry.entries === 'function'
+        ? registry.entries()
+        : [];
+    const entriesOf = (slot) => entriesIn(game[slot]);
     const slots = Object.keys(registries_1.DISPOSITIONS);
     // The `ConstructorRegistry` instances hold the classes directly.
     slots
         .filter((slot) => registries_1.DISPOSITIONS[slot] === 'classes')
         .forEach((slot) => add(...entriesOf(slot).filter((entry) => typeof entry === 'function')));
+    // So do the `classes` extensions this game has made (`defineExtension`): the classes a package outside the core
+    //  registered with this game's own of its registry. Only those made: a plugin fills its registry before this runs.
+    //  They hold constructors and nothing else, so anything else is refused, and not passed over as if it weren't there.
+    // `?.`: a game from a core-game without extensions has none.
+    ((_b = (_a = game.madeExtensions) === null || _a === void 0 ? void 0 : _a.call(game)) !== null && _b !== void 0 ? _b : [])
+        .filter(([extension]) => extension.disposition === 'classes')
+        .forEach(([extension, value]) => {
+        const entries = value.entries();
+        if (!Array.isArray(entries) ||
+            entries.some((entry) => typeof entry !== 'function')) {
+            throw new TypeError(`The extension '${extension.name}' holds classes, and its ` +
+                '`entries()` lists something that is not one. An instance is ' +
+                "held by a 'state' extension.");
+        }
+        add(...entries);
+    });
     // Two definition registries hold *instances* whose classes a save can name —
     // `traits` holds 42 `Trait`s and `attributes` 42 `Attribute`s — and taking
     // the constructor of each is the only way to reach them without depending on

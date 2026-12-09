@@ -27,15 +27,15 @@ export type SaveOptions = {
 
 type Registry = { entries(): unknown[] };
 
-const registryAt = (game: Game, slot: keyof GameSlots): Registry | null => {
-  const value = (game as unknown as Record<string, unknown>)[slot];
-
-  return typeof value === 'object' &&
-    value !== null &&
-    typeof (value as Registry).entries === 'function'
+const registryOf = (value: unknown): Registry | null =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Registry).entries === 'function'
     ? (value as Registry)
     : null;
-};
+
+const registryAt = (game: Game, slot: keyof GameSlots): Registry | null =>
+  registryOf((game as unknown as Record<string, unknown>)[slot]);
 
 /**
  * Check the disposition table still describes the game it is being used on.
@@ -156,6 +156,44 @@ export const save = (game: Game, options: SaveOptions = {}): SaveGame => {
 
     registries[slot] = ids;
   });
+
+  // The state of the extensions this game has made (`defineExtension`), under their own names, which carry a `:` no
+  //  slot has. By name, so the file is the same however the game came to make them; and only those that hold
+  //  something, so a game that never used a plugin's state writes none of it, and its file still loads where the
+  //  plugin isn't.
+  // `?.`: a game from a core-game without extensions has none to write.
+  (game.madeExtensions?.() ?? [])
+    .filter(([extension]) => extension.disposition === 'state')
+    .sort(([a], [b]) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .forEach(([extension, value]) => {
+      // A list, and not only something with an `entries`: a `Map` has one too, and would be read as holding nothing.
+      const entries = registryOf(value)?.entries();
+
+      if (!Array.isArray(entries)) {
+        throw new SaveError(
+          `The extension '${extension.name}' holds state but is not a ` +
+            'registry: it has no `entries()` that lists what to save.'
+        );
+      }
+
+      const ids = entries.map((entry) => {
+        if (typeof entry === 'function' || !(entry instanceof DataObject)) {
+          throw new SaveError(
+            `The extension '${extension.name}' holds state but has a ` +
+              `${typeof entry === 'function' ? 'class' : typeof entry} in ` +
+              "it. Its disposition is wrong: classes are held as 'classes'."
+          );
+        }
+
+        discover(entry);
+
+        return entry.id();
+      });
+
+      if (ids.length > 0) {
+        registries[extension.name] = ids;
+      }
+    });
 
   // Breadth-first, because encoding an entity discovers the entities it
   // references. `World` is reachable only through `Tile._map`, and a `Tile`

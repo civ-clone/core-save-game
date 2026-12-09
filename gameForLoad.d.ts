@@ -18,6 +18,13 @@ import { Game, GameSlots } from '@civ-clone/core-game/Game';
  * `restore(seed, calls)` from the save, which resumes rather than restarts —
  * the difference decides whether the next combat after a load matches an
  * uninterrupted run.
+ *
+ * Given a `Game` in place of its slots, the extensions it has made
+ * (`defineExtension`) follow the same line: those that hold `classes` are
+ * carried over, and the new game makes its own of those that hold `state` when
+ * it is first asked. Given slots alone, there are no extensions to carry: the
+ * new game's `classes` extensions start empty beside a full `game.classes`. So
+ * pass the game wherever a plugin may have registered classes with one.
  */
-export declare const gameForLoad: (adopted: Partial<GameSlots>) => Game;
+export declare const gameForLoad: (from: Partial<GameSlots> | Game) => Game;
 export default gameForLoad;
