@@ -22,8 +22,33 @@ const Game_1 = require("@civ-clone/core-game/Game");
  * `restore(seed, calls)` from the save, which resumes rather than restarts —
  * the difference decides whether the next combat after a load matches an
  * uninterrupted run.
+ *
+ * Given a `Game` in place of its slots, the extensions it has made
+ * (`defineExtension`) follow the same line: those that hold `classes` are
+ * carried over, and the new game makes its own of those that hold `state` when
+ * it is first asked. Given slots alone, there are no extensions to carry: the
+ * new game's `classes` extensions start empty beside a full `game.classes`. So
+ * pass the game wherever a plugin may have registered classes with one.
  */
-const gameForLoad = (adopted) => new Game_1.Game(Object.fromEntries(Object.entries(adopted).filter(([slot]) => registries_1.DISPOSITIONS[slot] !== 'state')));
+const gameForLoad = (from) => {
+    // By what it can do, and not `instanceof`: a game from a second installed copy of core-game, read as slots, would
+    //  lose its extensions without a word. Read as a game, any it has made are refused by `new Game`, which says why.
+    const game = typeof from.madeExtensions === 'function'
+        ? from
+        : null, adopted = game !== null
+        ? Object.fromEntries(Object.keys(registries_1.DISPOSITIONS).map((slot) => [
+            slot,
+            game[slot],
+        ]))
+        : from;
+    return new Game_1.Game(Object.fromEntries(Object.entries(adopted).filter(([slot]) => registries_1.DISPOSITIONS[slot] !== 'state')), {
+        extensions: game !== null
+            ? game
+                .madeExtensions()
+                .filter(([extension]) => extension.disposition === 'classes')
+            : [],
+    });
+};
 exports.gameForLoad = gameForLoad;
 exports.default = exports.gameForLoad;
 //# sourceMappingURL=gameForLoad.js.map

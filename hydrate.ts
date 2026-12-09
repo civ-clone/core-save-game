@@ -6,6 +6,8 @@ import { FORMAT, SaveError, SaveGame } from './SaveGame';
 import CityName from '@civ-clone/core-civilization/CityName';
 import Civilization from '@civ-clone/core-civilization/Civilization';
 import { Game, GameSlots } from '@civ-clone/core-game/Game';
+import type { Extension } from '@civ-clone/core-game/Extension';
+import { extensionNamed } from '@civ-clone/core-game/Extension';
 import { DISPOSITIONS } from './registries';
 import { decode, isBusyRef } from './encode';
 import { instance as busyRegistryInstance } from '@civ-clone/core-unit/BusyRegistry';
@@ -63,6 +65,31 @@ export const assertCompatible = (save: SaveGame, game: Game): void => {
   }
 };
 
+/** Whether a name in a file's `registries` is an extension's (`<owner>:<what>`): no slot's name has a `:`. */
+const isExtension = (name: string): boolean => name.includes(':');
+
+/** The extension a file names, which must be one defined here that holds state. */
+const stateExtension = (name: string): Extension<unknown> => {
+  const extension = extensionNamed(name);
+
+  if (extension === null) {
+    throw new SaveError(
+      `Save carries state for '${name}', an extension nothing loaded here ` +
+        'defines. Either the plugin that owns it is missing, or it defined ' +
+        'it with another installed copy of core-game.'
+    );
+  }
+
+  if (extension.disposition !== 'state') {
+    throw new SaveError(
+      `Save carries membership for '${name}', which holds ` +
+        `${extension.disposition} in this engine, not runtime state.`
+    );
+  }
+
+  return extension;
+};
+
 /**
  * Load a save into a game.
  *
@@ -74,6 +101,9 @@ export const assertCompatible = (save: SaveGame, game: Game): void => {
  */
 export const hydrate = (save: SaveGame, game: Game): void => {
   assertCompatible(save, game);
+
+  // Before anything is changed: state the file carries for an extension nothing here defines can't be put back.
+  Object.keys(save.registries).filter(isExtension).forEach(stateExtension);
 
   // Before anything is allocated, or the first entity created after the load
   // takes an id a loaded entity already holds.
@@ -135,7 +165,10 @@ export const hydrate = (save: SaveGame, game: Game): void => {
   // dedupes by identity, so a definition registry that plugin imports already
   // filled does not double up.
   Object.entries(save.registries).forEach(([slot, ids]) => {
-    if (DISPOSITIONS[slot as keyof GameSlots] !== 'state') {
+    if (
+      !isExtension(slot) &&
+      DISPOSITIONS[slot as keyof GameSlots] !== 'state'
+    ) {
       throw new SaveError(
         `Save carries membership for '${slot}', which is not runtime state ` +
           'in this engine. Loading it would register duplicates over the ' +
@@ -143,9 +176,21 @@ export const hydrate = (save: SaveGame, game: Game): void => {
       );
     }
 
-    const registry = (game as unknown as Record<string, unknown>)[slot] as {
+    // An extension's own registry, made now if no entity's field already asked this game for it.
+    const registry = (
+      isExtension(slot)
+        ? game.extension(stateExtension(slot))
+        : (game as unknown as Record<string, unknown>)[slot]
+    ) as {
       register(...entries: DataObject[]): void;
     };
+
+    if (typeof registry?.register !== 'function') {
+      throw new SaveError(
+        `Save carries membership for '${slot}', which has no \`register\` ` +
+          'to put it back with.'
+      );
+    }
 
     registry.register(
       ...ids.map((id) => {
