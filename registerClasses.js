@@ -26,6 +26,7 @@ const Acknowledge_1 = require("@civ-clone/core-diplomacy/Proposal/Acknowledge");
 const Declaration_1 = require("@civ-clone/core-diplomacy/Declaration");
 const Decline_1 = require("@civ-clone/core-diplomacy/Proposal/Decline");
 const Defence_1 = require("@civ-clone/core-unit/Yields/Defence");
+const Deal_1 = require("@civ-clone/core-deal/Deal");
 const Dialogue_1 = require("@civ-clone/core-diplomacy/Negotiation/Dialogue");
 const Expiry_1 = require("@civ-clone/core-diplomacy/Expiry");
 const Firepower_1 = require("@civ-clone/core-unit/Yields/Firepower");
@@ -36,12 +37,14 @@ const GoodyHut_1 = require("@civ-clone/core-goody-hut/GoodyHut");
 const HitPoints_1 = require("@civ-clone/core-unit/Yields/HitPoints");
 const Initiate_1 = require("@civ-clone/core-diplomacy/Negotiation/Initiate");
 const Interaction_1 = require("@civ-clone/core-diplomacy/Interaction");
+const Lapsed_1 = require("@civ-clone/core-diplomacy/Proposal/Lapsed");
 const LandMass_1 = require("@civ-clone/core-world/LandMass");
 const Research_1 = require("@civ-clone/core-science/Yields/Research");
 const Movement_1 = require("@civ-clone/core-unit/Yields/Movement");
 const Moves_1 = require("@civ-clone/core-unit/Yields/Moves");
 const Negotiation_1 = require("@civ-clone/core-diplomacy/Negotiation");
 const Never_1 = require("@civ-clone/core-diplomacy/Expiries/Never");
+const OpenTerm_1 = require("@civ-clone/core-deal/OpenTerm");
 const Player_1 = require("@civ-clone/core-player/Player");
 const PlayerGovernment_1 = require("@civ-clone/core-government/PlayerGovernment");
 const PlayerResearch_1 = require("@civ-clone/core-science/PlayerResearch");
@@ -50,6 +53,7 @@ const PlayerTradeRates_1 = require("@civ-clone/core-trade-rate/PlayerTradeRates"
 const PlayerTreasury_1 = require("@civ-clone/core-treasury/PlayerTreasury");
 const PendingEffect_1 = require("@civ-clone/core-pending-effect/PendingEffect");
 const PlayerWorld_1 = require("@civ-clone/core-player-world/PlayerWorld");
+const ProposeDeal_1 = require("@civ-clone/core-diplomacy/Negotiation/ProposeDeal");
 const ReputationCreditRecord_1 = require("@civ-clone/core-diplomacy/Records/ReputationCreditRecord");
 const ReputationRecord_1 = require("@civ-clone/core-diplomacy/Records/ReputationRecord");
 const Spaceship_1 = require("@civ-clone/core-spaceship/Spaceship");
@@ -113,6 +117,12 @@ const CORE_ENTITIES = [
     AttitudeRecord_1.default,
     ReputationCreditRecord_1.default,
     ReputationRecord_1.default,
+    // A deal put to another player, and how it fell through. Each kind of term is named by its own package, as `OpenTerm`
+    // is not one of those: it stands for any of them.
+    Deal_1.default,
+    Lapsed_1.default,
+    OpenTerm_1.default,
+    ProposeDeal_1.default,
     BuildCost_1.default,
     BuildItem_1.default,
     BuildProgress_1.default,

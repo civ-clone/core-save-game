@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/core-save-game",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/core-save-game.git",
   "keywords": [
@@ -27,8 +27,9 @@
     "@civ-clone/core-city-growth": "^0.1.0",
     "@civ-clone/core-civilization": "^0.1.7",
     "@civ-clone/core-data-object": "^0.1.16",
+    "@civ-clone/core-deal": "^0.1.0",
     "@civ-clone/core-difficulty": "^0.1.0",
-    "@civ-clone/core-diplomacy": "^0.1.9",
+    "@civ-clone/core-diplomacy": "^0.1.10",
     "@civ-clone/core-engine": "^0.1.5",
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-goody-hut": "^0.1.0",
@@ -38,8 +39,8 @@
     "@civ-clone/core-player-world": "^0.1.0",
     "@civ-clone/core-registry": "^0.1.0",
     "@civ-clone/core-rule": "^0.1.8",
-    "@civ-clone/core-score": "^0.1.0",
     "@civ-clone/core-science": "^0.1.0",
+    "@civ-clone/core-score": "^0.1.0",
     "@civ-clone/core-spaceship": "^0.1.0",
     "@civ-clone/core-strategy": "^0.1.0",
     "@civ-clone/core-trade-rate": "^0.1.0",
