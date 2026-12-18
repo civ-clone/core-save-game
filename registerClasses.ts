@@ -26,6 +26,7 @@ import Acknowledge from '@civ-clone/core-diplomacy/Proposal/Acknowledge';
 import Declaration from '@civ-clone/core-diplomacy/Declaration';
 import Decline from '@civ-clone/core-diplomacy/Proposal/Decline';
 import Defence from '@civ-clone/core-unit/Yields/Defence';
+import Deal from '@civ-clone/core-deal/Deal';
 import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
 import Expiry from '@civ-clone/core-diplomacy/Expiry';
 import Firepower from '@civ-clone/core-unit/Yields/Firepower';
@@ -36,12 +37,14 @@ import GoodyHut from '@civ-clone/core-goody-hut/GoodyHut';
 import HitPoints from '@civ-clone/core-unit/Yields/HitPoints';
 import Initiate from '@civ-clone/core-diplomacy/Negotiation/Initiate';
 import Interaction from '@civ-clone/core-diplomacy/Interaction';
+import Lapsed from '@civ-clone/core-diplomacy/Proposal/Lapsed';
 import LandMass from '@civ-clone/core-world/LandMass';
 import Research from '@civ-clone/core-science/Yields/Research';
 import Movement from '@civ-clone/core-unit/Yields/Movement';
 import Moves from '@civ-clone/core-unit/Yields/Moves';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import Never from '@civ-clone/core-diplomacy/Expiries/Never';
+import OpenTerm from '@civ-clone/core-deal/OpenTerm';
 import Player from '@civ-clone/core-player/Player';
 import PlayerGovernment from '@civ-clone/core-government/PlayerGovernment';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
@@ -50,6 +53,7 @@ import PlayerTradeRates from '@civ-clone/core-trade-rate/PlayerTradeRates';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import PendingEffect from '@civ-clone/core-pending-effect/PendingEffect';
 import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
+import ProposeDeal from '@civ-clone/core-diplomacy/Negotiation/ProposeDeal';
 import ReputationCreditRecord from '@civ-clone/core-diplomacy/Records/ReputationCreditRecord';
 import ReputationRecord from '@civ-clone/core-diplomacy/Records/ReputationRecord';
 import Spaceship from '@civ-clone/core-spaceship/Spaceship';
@@ -115,6 +119,12 @@ const CORE_ENTITIES: SaveableClass[] = [
   AttitudeRecord,
   ReputationCreditRecord,
   ReputationRecord,
+  // A deal put to another player, and how it fell through. Each kind of term is named by its own package, as `OpenTerm`
+  // is not one of those: it stands for any of them.
+  Deal,
+  Lapsed,
+  OpenTerm,
+  ProposeDeal,
 
   BuildCost,
   BuildItem,
