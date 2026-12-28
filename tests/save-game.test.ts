@@ -707,6 +707,36 @@ describe('rule sets', (): void => {
     expect(loaded.rules.process(Example)).to.deep.equal(['a', 'b', 'c']);
   });
 
+  it('should keep off what a set has gained since a save with all of it off, by the versions the save was made with', (): void => {
+    const game = ruled(),
+      file = save(game, { name: 'test', createdAt: 0 }),
+      [name] = Object.keys(file.engine.plugins),
+      ranFrom = (version: string): string[] => {
+        const loaded = target(game);
+
+        // `b` is what the group has gained: the version recorded started with `a` alone.
+        loaded.ruleSets.recordStarts('test:group', name, {
+          '0.0.1': ['a'],
+        });
+        hydrate(
+          {
+            ...file,
+            engine: {
+              ...file.engine,
+              plugins: { ...file.engine.plugins, [name]: version },
+            },
+            ruleSets: { choices: [{ id: 'a', value: false }] },
+          },
+          loaded
+        );
+
+        return loaded.rules.process(Example) as string[];
+      };
+
+    expect(ranFrom('0.0.1')).to.deep.equal(['c']);
+    expect(ranFrom('0.0.2')).to.deep.equal(['b', 'c']);
+  });
+
   it('should load, and say so, when a choice names a set that is not there', (): void => {
     const game = ruled(),
       file = save(game, { name: 'test', createdAt: 0 }),
