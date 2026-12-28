@@ -203,7 +203,9 @@ const restoreRuleSets = (save, game) => {
             typeof choice.id !== 'string')) {
         throw new SaveGame_1.SaveError("The save's `ruleSets.choices` is not a list of `{ id, value }`.");
     }
-    const unknown = game.ruleSets.restore(choices);
+    // With what it was made with, by which a set that was all off is told from one with only some off (`recordStarts`,
+    //  civ-clone/web-renderer#2432).
+    const unknown = game.ruleSets.restore(choices, save.engine.plugins);
     if (unknown.length > 0) {
         game.engine.emit('save:rule-sets-unknown', unknown);
     }
